@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERSS - Acil Servis Simülasyonu</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="blob-bg"></div>
+    <div class="blob-bg blob-2"></div>
+    
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="glass-panel">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="pulse-dot"></span>
+                    <h1>MedPulse ER</h1>
+                </div>
+                <div class="controls-area">
+                    <button id="epidemicBtn" class="sim-toggle-btn" style="background:var(--color-red); color:white; border-color:var(--color-red);">
+                        ☢️ Salgın Alarmı
+                    </button>
+                    <div class="live-clock" id="liveClock">00:00:00</div>
+                    <button id="simToggleBtn" class="sim-toggle-btn active">
+                        <span class="status-indicator-dot"></span>
+                        <span id="simStatusText">SİMÜLASYON AKTİF</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Row -->
+        <div class="stats-row">
+            <div class="stat-card glass-panel stat-red">
+                <h4>Bekleyen Hastalar</h4>
+                <div class="stat-value" id="statWaiting">0</div>
+            </div>
+            <div class="stat-card glass-panel stat-accent">
+                <h4>Şu An Tedavide</h4>
+                <div class="stat-value" id="statTreating">0</div>
+            </div>
+            <div class="stat-card glass-panel stat-green">
+                <h4>Boşta Doktor</h4>
+                <div class="stat-value" id="statDoctors">0</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <main class="grid-container">
+            
+            <!-- Left Column: Patient Admission -->
+            <section class="glass-panel admit-section">
+                <h2> Hasta Kayıt </h2>
+                <form id="admitForm" class="admit-form">
+                    <div class="form-group">
+                        <label for="name">Hasta Adı Soyadı</label>
+                        <input type="text" id="name" required placeholder="Örn: Ali Yılmaz">
+                        <div class="input-glow"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="age">Yaş</label>
+                        <input type="number" id="age" required min="0" max="120" placeholder="34">
+                        <div class="input-glow"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="complaint">Şikayet</label>
+                        <textarea id="complaint" required placeholder="Şikayeti kısaca açıklayın..." rows="2"></textarea>
+                        <div class="input-glow"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Triyaj (Aciliyet)</label>
+                        <div class="radio-group">
+                            <label class="radio-btn red-btn">
+                                <input type="radio" name="urgency" value="RED" required>
+                                <span>Kırmızı</span>
+                            </label>
+                            <label class="radio-btn yellow-btn">
+                                <input type="radio" name="urgency" value="YELLOW">
+                                <span>Sarı</span>
+                            </label>
+                            <label class="radio-btn green-btn">
+                                <input type="radio" name="urgency" value="GREEN" checked>
+                                <span>Yeşil</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">
+                        <span>Sisteme Kaydet</span>
+                    </button>
+                </form>
+
+                <div class="divider"></div>
+
+                <div class="auto-sim-container">
+                    <h3>🩺 Oto-Hasta Üretici</h3>
+                    <p>Sistemin otomatik rastgele hasta kabul etmesini sağlar.</p>
+                    <label class="switch">
+                        <input type="checkbox" id="autoSpawnToggle">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="chart-container">
+                    <canvas id="triageChart"></canvas>
+                </div>
+
+            </section>
+
+            <!-- Middle Column: Waiting & Treatment -->
+            <section class="middle-col">
+                <div class="glass-panel list-panel">
+                    <div class="panel-header">
+                        <h2>Bekleme Salonu</h2>
+                        <span class="badge" id="waitingCount">0</span>
+                    </div>
+                    <div class="list-container" id="waitingList">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <div class="glass-panel list-panel quarantine-panel">
+                    <div class="panel-header">
+                        <h2>☢️ Karantina Bölgesi</h2>
+                        <span class="badge" id="quarantineCount" style="background:var(--color-yellow); color:#fff; border:none;">0</span>
+                    </div>
+                    <div class="list-container" id="quarantinedList">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <div class="glass-panel list-panel highlight-panel">
+                    <div class="panel-header">
+                        <h2>Tedavi Görenler</h2>
+                        <span class="badge treatment-badge" id="treatingCount">0</span>
+                    </div>
+                    <div class="list-container" id="treatingList">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Doctors Panel & Logs -->
+            <section class="right-col">
+                <div class="glass-panel list-panel doctors-panel">
+                    <div class="panel-header">
+                        <h2>Aktif Doktorlar</h2>
+                    </div>
+                    <div class="list-container" id="doctorsList">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <div class="glass-panel list-panel terminal-panel">
+                    <div class="panel-header">
+                        <h2>Sistem Logları</h2>
+                        <span class="status-indicator-dot" style="background:var(--color-green)"></span>
+                    </div>
+                    <div class="terminal-box" id="systemLogs">
+                        <!-- Logs will append here -->
+                    </div>
+                </div>
+
+                <div class="glass-panel list-panel inventory-panel">
+                    <div class="panel-header">
+                        <h2>Tıbbi Depo Stokları</h2>
+                        <button id="restockBtn" class="pill-badge" style="cursor:pointer; background:var(--color-accent); border:none; color:white; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem;">Sipariş Ver (Yenile)</button>
+                    </div>
+                    <div class="inventory-grid" id="inventoryGrid">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Medication & Details Modal -->
+    <div id="medModal" class="modal-overlay">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2 id="modalTitle">Detaylar</h2>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <!-- Content injected by JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="submit-btn" id="modalOkBtn">Tamam</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
